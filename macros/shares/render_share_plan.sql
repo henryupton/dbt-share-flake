@@ -46,7 +46,8 @@
     {% endfor %}
 
     {% if accounts_add %}
-      {% do share_lines.append("    ~ add accounts " ~ accounts_add | join(', ') ~ " (share_restrictions = " ~ ('TRUE' if config_diff['share_restrictions'] else 'FALSE') ~ ")") %}
+      {% set restrictions_note = "" if config_diff['share_restrictions'] is none else " (share_restrictions = " ~ ('TRUE' if config_diff['share_restrictions'] else 'FALSE') ~ ")" %}
+      {% do share_lines.append("    ~ add accounts " ~ accounts_add | join(', ') ~ restrictions_note) %}
     {% endif %}
     {% if accounts_remove %}
       {% do share_lines.append("    ~ remove accounts " ~ accounts_remove | join(', ')) %}

@@ -18,7 +18,8 @@
     accepts it as a modifier on ADD ACCOUNTS, and it has to be repeated every time a
     non-Business-Critical consumer account is added. It is therefore emitted as part of
     the ADD ACCOUNTS statement, and a request to change it in isolation warns rather
-    than issuing DDL that Snowflake would reject.
+    than issuing DDL that Snowflake would reject. Left unset, the clause is omitted,
+    because Snowflake rejects it as an invalid property for some consumer accounts.
 #}
 {% macro update_share_configuration(share_name, desired_config, existing_config, dry_run=false, config_diff=none) %}
   {% if not execute %}
@@ -35,7 +36,7 @@
   {% if accounts_to_add %}
     {% set accounts_list = accounts_to_add | join(', ') %}
     {% set alter_sql %}
-      ALTER SHARE {{ share }} ADD ACCOUNTS = {{ accounts_list }} SHARE_RESTRICTIONS = {{ 'TRUE' if share_restrictions else 'FALSE' }}
+      ALTER SHARE {{ share }} ADD ACCOUNTS = {{ accounts_list }}{% if share_restrictions is not none %} SHARE_RESTRICTIONS = {{ 'TRUE' if share_restrictions else 'FALSE' }}{% endif %}
     {% endset %}
     {{ log("dbt-share-flake: " ~ ("[dry run] " if dry_run else "") ~ "adding accounts " ~ accounts_list ~ " to share " ~ share, info=True) }}
     {% if not dry_run %}

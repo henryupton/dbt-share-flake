@@ -55,7 +55,7 @@ vars:
 
 **Configuration options:**
 - `accounts`: List of Snowflake account identifiers to grant the share to
-- `share_restrictions`: Whether to enable share restrictions (true/false)
+- `share_restrictions`: Optional. Whether to enable share restrictions (true/false). Leave it out unless the consumer needs it: when unset, `ADD ACCOUNTS` carries no `SHARE_RESTRICTIONS` clause
 
 ### 2. Define Listings (Organization/Internal)
 
@@ -334,8 +334,10 @@ existing list is read from the `to` column of `SHOW SHARES`.
 ### A note on `share_restrictions`
 
 Snowflake only accepts `SHARE_RESTRICTIONS` as a modifier on `ALTER SHARE ... ADD
-ACCOUNTS`, not as a settable property of an existing share. The package emits it
-alongside every account addition. Changing it on a share whose account list is not
+ACCOUNTS`, not as a settable property of an existing share. When a share sets it, the
+package emits it alongside every account addition. When a share leaves it unset, the
+package omits the clause, because Snowflake rejects it as an invalid property for some
+consumer accounts. Changing it on a share whose account list is not
 changing warns instead, since there is no DDL that would do it.
 
 It is also not readable back: Snowflake reports it in neither `SHOW SHARES` nor
