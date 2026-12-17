@@ -34,9 +34,9 @@ class TestDiffShareConfiguration:
         assert diff["restrictions_changed"] is True
         assert diff["share_restrictions"] is True
 
-    def test_defaults_restrictions_to_false(self, pkg):
-        diff = pkg.diff_share_configuration({"accounts": []}, {"accounts": []})
-        assert diff["share_restrictions"] is False
+    def test_leaves_unset_restrictions_unset(self, pkg):
+        diff = pkg.diff_share_configuration({"accounts": []}, {"accounts": [], "share_restrictions": False})
+        assert diff["share_restrictions"] is None
         assert diff["restrictions_changed"] is False
 
     def test_treats_unknown_existing_restrictions_as_unchanged(self, pkg):
@@ -76,6 +76,21 @@ class TestUpdateShareConfiguration:
         )
         assert ctx.statements_matching(
             r"ALTER SHARE partner_share ADD ACCOUNTS = ABC12345 SHARE_RESTRICTIONS = TRUE")
+
+    def test_add_accounts_carries_an_explicit_false(self, ctx, pkg):
+        pkg.update_share_configuration(
+            "partner_share",
+            {"accounts": ["ABC12345"], "share_restrictions": False},
+            {"accounts": []},
+        )
+        assert ctx.statements_matching(
+            r"ALTER SHARE partner_share ADD ACCOUNTS = ABC12345 SHARE_RESTRICTIONS = FALSE")
+
+    def test_add_accounts_omits_unset_share_restrictions(self, ctx, pkg):
+        # Snowflake rejects SHARE_RESTRICTIONS as an invalid property for some consumers.
+        pkg.update_share_configuration("partner_share", {"accounts": ["ABC12345"]}, {"accounts": []})
+        assert ctx.statements_matching(r"ALTER SHARE partner_share ADD ACCOUNTS = ABC12345\s*$")
+        assert "SHARE_RESTRICTIONS" not in ctx.sql
 
     def test_never_emits_a_standalone_set_share_restrictions(self, ctx, pkg):
         pkg.update_share_configuration(
